@@ -24,7 +24,10 @@ jobs:
           ln -s "$GITHUB_WORKSPACE" "$(brew --repository)/Library/Taps/umutxyp/homebrew-tap"
       # Homebrew loads a third-party tap's casks only once it is trusted.
       - run: brew trust --cask umutxyp/tap/beatra
+      # Style does not depend on the machine. On Intel, a Tier 3 platform for
+      # Homebrew, it would build its tools from source and fail.
       - run: brew style umutxyp/tap
+        if: matrix.os == 'macos-latest'
       - run: brew audit --cask --online umutxyp/tap/beatra
       - name: Install, open the bundle's signature check, uninstall
         run: |
