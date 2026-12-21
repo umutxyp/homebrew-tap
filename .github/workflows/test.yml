@@ -22,6 +22,8 @@ jobs:
         run: |
           mkdir -p "$(brew --repository)/Library/Taps/umutxyp"
           ln -s "$GITHUB_WORKSPACE" "$(brew --repository)/Library/Taps/umutxyp/homebrew-tap"
+      # Homebrew loads a third-party tap's casks only once it is trusted.
+      - run: brew trust --cask umutxyp/tap/beatra
       - run: brew style umutxyp/tap
       - run: brew audit --cask --online umutxyp/tap/beatra
       - name: Install, open the bundle's signature check, uninstall
