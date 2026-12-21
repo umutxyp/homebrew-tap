@@ -1,0 +1,33 @@
+name: test
+
+on:
+  push:
+    paths: ["Casks/**", ".github/workflows/test.yml"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cask:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tap this repository
+        run: |
+          mkdir -p "$(brew --repository)/Library/Taps/umutxyp"
+          ln -s "$GITHUB_WORKSPACE" "$(brew --repository)/Library/Taps/umutxyp/homebrew-tap"
+      - run: brew style umutxyp/tap
+      - run: brew audit --cask --online umutxyp/tap/beatra
+      - name: Install, open the bundle's signature check, uninstall
+        run: |
+          brew install --cask umutxyp/tap/beatra
+          test -d /Applications/Beatra.app
+          spctl -a -vv /Applications/Beatra.app
+          brew uninstall --cask --zap umutxyp/tap/beatra
+          test ! -d /Applications/Beatra.app

@@ -1,0 +1,50 @@
+name: update
+
+# Follows Beatra's releases: when a new version is published on
+# umutxyp/beatra-player, the cask gets its version and the SHA-256 that GitHub
+# lists for each disk image, and the test workflow installs it.
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  cask:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bring the cask up to the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          release=$(gh api repos/umutxyp/beatra-player/releases/latest)
+          tag=$(jq -r .tag_name <<<"$release")
+          version=${tag#v}
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "unexpected tag $tag"; exit 1; }
+          current=$(sed -n 's/^  version "\(.*\)"$/\1/p' Casks/beatra.rb)
+          if [ "$version" = "$current" ]; then echo "already $version"; exit 0; fi
+          digest() { jq -r --arg n "$1" '.assets[] | select(.name == $n) | .digest // ""' <<<"$release" | sed 's/^sha256://'; }
+          arm=$(digest "Beatra-$version-macOS-arm64.dmg")
+          intel=$(digest "Beatra-$version-macOS-x64.dmg")
+          for h in "$arm" "$intel"; do [[ "$h" =~ ^[0-9a-f]{64}$ ]] || { echo "missing digest for $version"; exit 1; }; done
+          sed -i -E "s/^  version \".*\"$/  version \"$version\"/" Casks/beatra.rb
+          sed -i -E "s/(sha256 arm: +\")[0-9a-f]{64}/\1$arm/; s/(intel: \")[0-9a-f]{64}/\1$intel/" Casks/beatra.rb
+          grep -q "version \"$version\"" Casks/beatra.rb && grep -q "$arm" Casks/beatra.rb && grep -q "$intel" Casks/beatra.rb
+          git config user.name "Umut Bayraktar"
+          git config user.email "69085038+umutxyp@users.noreply.github.com"
+          git commit -am "beatra $version"
+          git push
+      - name: Test the new cask
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run test.yml --ref "${GITHUB_REF_NAME}"
