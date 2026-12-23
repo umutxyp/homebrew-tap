@@ -16,6 +16,10 @@ jobs:
       matrix:
         os: [macos-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
+    # Homebrew asks GitHub's API about the release; without a token the shared
+    # runner addresses run out of the 60 anonymous requests an hour.
+    env:
+      HOMEBREW_GITHUB_API_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
       - name: Tap this repository
