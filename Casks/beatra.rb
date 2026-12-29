@@ -1,9 +1,9 @@
 cask "beatra" do
   arch arm: "arm64", intel: "x64"
 
-  version "0.3.24"
-  sha256 arm:   "9302a487a95ec0193c9c2d3489332d4b10b0dc5dd0fe7256bcdc081a20e943ac",
-         intel: "6713436be8aaef0827cc23110d5fe2bd9b52a9ba406c78d1ab95e4ae8b1cb38f"
+  version "0.3.25"
+  sha256 arm:   "f2726f7b05fd4b814c4b6854ff8a29ab5e4bff936dc8d9c7ba1f543799e0ff83",
+         intel: "ff25f52ee58f517ea22c24b7e9f04b39b52a9a2fd6537f18a4cbca28ec1293e5"
 
   url "https://github.com/umutxyp/beatra-player/releases/download/v#{version}/Beatra-#{version}-macOS-#{arch}.dmg",
       verified: "github.com/umutxyp/beatra-player/"
